@@ -20,7 +20,6 @@ public class RegisterController extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        // Delegate GET to POST so everything is handled in one place
         doPost(req, resp);
     }
 
@@ -30,7 +29,7 @@ public class RegisterController extends HttpServlet {
 
         String action = req.getParameter("action");
         if (action == null) {
-            action = "showForm"; // default
+            action = "showForm";
         }
 
         switch (action) {
@@ -51,14 +50,12 @@ public class RegisterController extends HttpServlet {
 
                 User newUser = new User();
                 newUser.setUsername(username);
-                newUser.setPassword(password); // ⚠️ hash in production
+                newUser.setPassword(password);
                 newUser.setEmail(email);
 
                 if (userDAO.register(newUser)) {
-                    // Success → redirect to login
                     resp.sendRedirect("login.jsp?registered=true");
                 } else {
-                    // Failed (duplicate or DB error)
                     req.setAttribute("error",
                             "Registration failed. Username or email may already exist.");
                     req.getRequestDispatcher("register.jsp").forward(req, resp);
@@ -68,7 +65,6 @@ public class RegisterController extends HttpServlet {
 
             case "showForm":
             default: {
-                // Just display the registration page
                 req.getRequestDispatcher("register.jsp").forward(req, resp);
                 break;
             }

@@ -14,7 +14,6 @@
     </c:if>
 
     <form action="register" method="post">
-        <!-- Hidden action field -->
         <input type="hidden" name="action" value="register">
 
         <div class="form-group">

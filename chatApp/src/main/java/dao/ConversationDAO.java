@@ -9,7 +9,6 @@ import java.util.*;
 
 public class ConversationDAO {
 
-    // --- Participant Management ---
 
     public void addParticipant(int convoId, int userId, String role) throws SQLException {
         String sql = "INSERT INTO conversation_participants (conversationId, userId, role) VALUES (?, ?, ?)";
@@ -100,7 +99,6 @@ public class ConversationDAO {
         }
     }
 
-    // --- Group Chat Creation ---
 
     public Conversation createGroupChat(String groupName, int creatorId, List<Integer> memberIds) throws SQLException {
         String convoSql = "INSERT INTO conversations (conversationType, conversationName, createdBy, status) " +
@@ -136,7 +134,6 @@ public class ConversationDAO {
         }
     }
 
-    // --- Private Chat ---
 
     public Conversation createPrivateChatRequest(int requesterId, int recipientId) throws SQLException {
         Conversation existingConvo = find1to1Conversation(requesterId, recipientId);
@@ -170,7 +167,6 @@ public class ConversationDAO {
         }
     }
 
-    // --- Status Updates ---
 
     public void updateConversationStatus(int conversationId, String status) throws SQLException {
         String sql = "UPDATE conversations SET status = ? WHERE conversationId = ?";
@@ -182,20 +178,72 @@ public class ConversationDAO {
         }
     }
 
-    // --- Queries ---
+    public void deleteConversation(int conversationId) throws SQLException {
+        String deleteMessagesSql = "DELETE FROM chat_messages WHERE conversationId = ?";
+        String deleteParticipantsSql = "DELETE FROM conversation_participants WHERE conversationId = ?";
+        String deleteConversationSql = "DELETE FROM conversations WHERE conversationId = ?";
+    
+        Connection conn = null;
+        try {
+            conn = DBConnection.getConnection();
+            conn.setAutoCommit(false);
+    
+            // 1. Delete messages associated with the conversation
+            try (PreparedStatement pstmt = conn.prepareStatement(deleteMessagesSql)) {
+                pstmt.setInt(1, conversationId);
+                pstmt.executeUpdate();
+            }
+    
+            // 2. Delete participant records for the conversation
+            try (PreparedStatement pstmt = conn.prepareStatement(deleteParticipantsSql)) {
+                pstmt.setInt(1, conversationId);
+                pstmt.executeUpdate();
+            }
+    
+            // 3. Delete the conversation itself
+            try (PreparedStatement pstmt = conn.prepareStatement(deleteConversationSql)) {
+                pstmt.setInt(1, conversationId);
+                pstmt.executeUpdate();
+            }
+    
+            conn.commit();
+        } catch (SQLException e) {
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            throw e; 
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
 
     public List<Conversation> getPendingRequestsForUser(int userId) {
         List<Conversation> requests = new ArrayList<>();
-        String sql = "SELECT * FROM conversations WHERE conversationType = 'PRIVATE' AND status = 'PENDING' AND user2Id = ? AND createdBy != ?";
+        String sql = "SELECT * FROM conversations WHERE conversationType = 'PRIVATE' AND status = 'PENDING' AND (user1Id = ? OR user2Id = ?) AND createdBy != ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
             pstmt.setInt(2, userId);
+            pstmt.setInt(3, userId);
             ResultSet rs = pstmt.executeQuery();
             while (rs.next()) {
                 requests.add(extractConversation(rs));
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) { 
+            e.printStackTrace();
+        }
         return requests;
     }
 
@@ -255,7 +303,6 @@ public class ConversationDAO {
         return null;
     }
 
-    // --- Find Methods ---
 
     public Conversation find1to1Conversation(int user1Id, int user2Id) {
         String sql = "SELECT * FROM conversations WHERE conversationType = 'PRIVATE' " +
@@ -298,7 +345,6 @@ public class ConversationDAO {
         }
     }
 
-    // --- Extractor ---
 
     private Conversation extractConversation(ResultSet rs) throws SQLException {
         Conversation convo = new Conversation();

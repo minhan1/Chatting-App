@@ -58,11 +58,10 @@ public class MessageController extends HttpServlet {
                 int convoId = Integer.parseInt(req.getParameter("convoId"));
                 User currentUser = (User) session.getAttribute("user");
                 
-                // FIX: Add a check for GLOBAL_CHAT_ID to bypass the participant check
                 if (convoId == GLOBAL_CHAT_ID || conversationDAO.isUserParticipant(currentUser.getUserId(), convoId)) {
                     loadChat(req, resp, convoId);
                 } else {
-                    resp.sendRedirect("home"); // This is what's causing your redirect
+                    resp.sendRedirect("home");
                 }
                 break;
             default:
@@ -154,11 +153,9 @@ public class MessageController extends HttpServlet {
         // If no chat exists yet, create a new one
         if (aiConvo == null) {
             aiConvo = conversationDAO.createPrivateChatRequest(currentUser.getUserId(), AI_BOT_USER_ID);
-            // Automatically accept the chat so the user can start talking
             conversationDAO.updateConversationStatus(aiConvo.getConversationId(), "ACCEPTED");
         }
 
-        // Redirect the user to the chat screen
         resp.sendRedirect("chat?mode=loadChat&convoId=" + aiConvo.getConversationId());
     }
 }

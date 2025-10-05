@@ -49,7 +49,7 @@ public class LoginController extends HttpServlet {
         if (user != null) {
             HttpSession session = req.getSession();
             session.setAttribute("user", user);
-            resp.sendRedirect("chat?mode=loadGlobalChat"); // Go to global chat on login
+            resp.sendRedirect("chat?mode=loadGlobalChat");
         } else {
             req.setAttribute("error", "Invalid username or password.");
             req.getRequestDispatcher("login.jsp").forward(req, resp);

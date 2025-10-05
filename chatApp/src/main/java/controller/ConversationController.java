@@ -23,7 +23,7 @@ public class ConversationController extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        doPost(req, resp); // Forward GET → POST for unified logic
+        doPost(req, resp);
     }
 
     @Override
@@ -65,6 +65,14 @@ public class ConversationController extends HttpServlet {
                 case "leaveGroup":
                     handleLeaveGroup(req, resp, currentUser);
                     break;
+                
+                case "deletePrivateChat":
+                    handleDeletePrivateChat(req, resp, currentUser);
+                    break;
+
+                case "deleteGroup":
+                    handleDeleteGroup(req, resp, currentUser);
+                    break;
 
                 default:
                     resp.sendRedirect("users");
@@ -74,20 +82,18 @@ public class ConversationController extends HttpServlet {
         }
     }
 
-    // Handle private chat request
     private void handlePrivateRequest(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
         int recipientId = Integer.parseInt(req.getParameter("recipientId"));
         conversationDAO.createPrivateChatRequest(currentUser.getUserId(), recipientId);
         resp.sendRedirect("users?request_sent=true");
     }
 
-    // Handle private chat response (accept/decline)
     private void handlePrivateResponse(HttpServletRequest req, HttpServletResponse resp) throws SQLException, IOException {
         int convoId = Integer.parseInt(req.getParameter("convoId"));
         String response = req.getParameter("response");
 
         if ("accept".equalsIgnoreCase(response)) {
-            conversationDAO.updateConversationStatus(convoId, "ACCEPTED");
+            conversationDAO.updateConversationStatus(convoId, "ACTIVE");
             resp.sendRedirect("chat?mode=loadChat&convoId=" + convoId);
         } else {
             conversationDAO.updateConversationStatus(convoId, "DECLINED");
@@ -95,7 +101,6 @@ public class ConversationController extends HttpServlet {
         }
     }
 
-    // Handle group creation with optional members
     private void handleCreateGroup(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
         String groupName = req.getParameter("groupName");
         String[] memberIdsStr = req.getParameterValues("memberIds");
@@ -110,10 +115,10 @@ public class ConversationController extends HttpServlet {
         if (groupName != null && !groupName.trim().isEmpty()) {
             conversationDAO.createGroupChat(groupName, currentUser.getUserId(), memberIds);
         }
-        resp.sendRedirect("home");
+        resp.sendRedirect("chat?mode=loadGlobalChat");
     }
 
-    // Add members to a group (admin only)
+
     private void handleAddMembers(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
         int convoId = Integer.parseInt(req.getParameter("convoId"));
         String currentUserRole = conversationDAO.getUserRoleInConversation(currentUser.getUserId(), convoId);
@@ -132,12 +137,11 @@ public class ConversationController extends HttpServlet {
         resp.sendRedirect("chat?mode=loadChat&convoId=" + convoId);
     }
 
-    // Kick a user from a group (admin only)
     private void handleKickUser(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
         int convoId = Integer.parseInt(req.getParameter("convoId"));
         int userToKickId = Integer.parseInt(req.getParameter("userId"));
 
-        if (currentUser.getUserId() != userToKickId) { // Cannot kick self
+        if (currentUser.getUserId() != userToKickId) { 
             String currentUserRole = conversationDAO.getUserRoleInConversation(currentUser.getUserId(), convoId);
             if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
                 conversationDAO.removeParticipant(convoId, userToKickId);
@@ -146,13 +150,33 @@ public class ConversationController extends HttpServlet {
         resp.sendRedirect("chat?mode=loadChat&convoId=" + convoId);
     }
 
-    // Leave a group
+
     private void handleLeaveGroup(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
         int convoId = Integer.parseInt(req.getParameter("convoId"));
 
         if (conversationDAO.isUserParticipant(currentUser.getUserId(), convoId)) {
             conversationDAO.leaveGroup(convoId, currentUser.getUserId());
         }
-        resp.sendRedirect("home");
+        resp.sendRedirect("chat?mode=loadGlobalChat");
+    }
+
+    private void handleDeletePrivateChat(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
+        int convoId = Integer.parseInt(req.getParameter("convoId"));
+    
+        if (conversationDAO.isUserParticipant(currentUser.getUserId(), convoId)) {
+            conversationDAO.deleteConversation(convoId);
+        }
+        resp.sendRedirect("chat?mode=loadGlobalChat");
+    }
+    
+    private void handleDeleteGroup(HttpServletRequest req, HttpServletResponse resp, User currentUser) throws SQLException, IOException {
+        int convoId = Integer.parseInt(req.getParameter("convoId"));
+        String currentUserRole = conversationDAO.getUserRoleInConversation(currentUser.getUserId(), convoId);
+    
+        if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
+            conversationDAO.deleteConversation(convoId);
+        }
+        resp.sendRedirect("chat?mode=loadGlobalChat");
     }
 }
+

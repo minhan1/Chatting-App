@@ -19,7 +19,6 @@ public class UserDAO {
             stmt.executeUpdate();
             return true;
         } catch (SQLIntegrityConstraintViolationException e) {
-            // Duplicate username or email
             return false;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -58,7 +57,6 @@ public class UserDAO {
 
     public List<User> getAllChattableUsers() {
         List<User> users = new ArrayList<>();
-        // Gets all humans and bots to display on the user list
         String sql = "SELECT * FROM users WHERE userType IN ('HUMAN', 'BOT')";
         try (Connection conn = DBConnection.getConnection();
              Statement stmt = conn.createStatement();
@@ -72,7 +70,6 @@ public class UserDAO {
         return users;
     }
     public boolean updateUserProfile(User user) {
-        // This query can be expanded to update displayName, etc.
         String sql = "UPDATE users SET profilePicturePath = ?, username = ? WHERE userId = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {

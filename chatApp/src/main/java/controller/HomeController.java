@@ -36,9 +36,10 @@ public class HomeController extends HttpServlet {
         User currentUser = (User) session.getAttribute("user");
         
         List<Conversation> requests = conversationDAO.getPendingRequestsForUser(currentUser.getUserId());
-        // Enhance requests with creator's username
+        
         for(Conversation r : requests) {
-            r.setCreator(userDAO.findUserById(r.getCreatedBy()));
+            User sender = userDAO.findUserById(r.getCreatedBy());
+            r.setOtherUser(sender);
         }
 
         req.setAttribute("pendingRequests", requests);

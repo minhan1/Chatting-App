@@ -56,10 +56,10 @@ public class GeminiService {
 
             // Extract response text safely
             String text = ResponseHandler.getText(response);
-            return (text != null && !text.isEmpty()) ? text : "🤖 Sorry, I couldn't generate a response.";
+            return (text != null && !text.isEmpty()) ? text : " Sorry, I couldn't generate a response.";
         } catch (IOException e) {
             e.printStackTrace();
-            return "⚠️ Sorry, AI service is unavailable right now.";
+            return " Sorry, AI service is unavailable right now.";
         }
     }
 }

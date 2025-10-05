@@ -10,8 +10,6 @@ public class User {
     private String email;
     private String userType; // 'HUMAN' or 'BOT'
     private Integer botId;
-    
-    // New fields for profile
     private String displayName;
     private String profilePicturePath;
 }
